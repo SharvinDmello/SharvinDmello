@@ -1,0 +1,21 @@
+# Installed packages (npm ci brings them back)
+node_modules/
+
+# GitHub data fetched on each run
+profile/data/
+
+# Secrets such as a GitHub token
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Editor and system files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
