@@ -9,26 +9,26 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/stats-dbfea824.svg" alt="GitHub so far" width="49%">
-<img src="profile/cards/languages-3fc1b975.svg" alt="What I write in" width="49%">
+<img src="profile/cards/stats-65f96629.svg" alt="GitHub so far" width="49%">
+<img src="profile/cards/languages-4207cad0.svg" alt="What I write in" width="49%">
 </p>
 
 <p align="center">
-<img src="profile/cards/streak-761e0e26.svg" alt="Contribution streak" width="100%">
+<img src="profile/cards/streak-9a4cf73c.svg" alt="Contribution streak" width="100%">
 </p>
 
 <p align="center">
-<img src="profile/cards/weeks-c002739c.svg" alt="Contributions week by week" width="100%">
+<img src="profile/cards/weeks-7de9ccf7.svg" alt="Contributions week by week" width="100%">
 </p>
 
 <p align="center">
-<img src="profile/cards/petals-9a0c321a.svg" alt="Contributions by month" width="49%">
-<img src="profile/cards/weekdays-834c50a2.svg" alt="Contributions by weekday" width="49%">
+<img src="profile/cards/petals-397ece71.svg" alt="Contributions by month" width="49%">
+<img src="profile/cards/weekdays-a4875a43.svg" alt="Contributions by weekday" width="49%">
 </p>
 
 <p align="center">
-<img src="profile/cards/commits-eacb7e05.svg" alt="Commits by project" width="49%">
-<img src="profile/cards/shelf-ac187f2b.svg" alt="Repos by main language" width="49%">
+<img src="profile/cards/commits-e14b174c.svg" alt="Commits by project" width="49%">
+<img src="profile/cards/shelf-01f5985a.svg" alt="Repos by main language" width="49%">
 </p>
 
 <p align="center">
