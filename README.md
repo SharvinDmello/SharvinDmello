@@ -32,17 +32,7 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/projects.svg" alt="Things I&apos;ve made" width="100%">
-</p>
-
-<p align="center">
-<a href="https://github.com/SharvinDmello?tab=repositories"><img src="profile/cards/project-1.svg" alt="Projects: Magazine_tasc, Document_management_reactjs, Multi_emotion_detector_app, DSA-Marathon-AIML-NMAMIT, NEW_CV" width="49%"></a>
-<a href="https://github.com/SharvinDmello?tab=repositories"><img src="profile/cards/project-2.svg" alt="Projects: Scribble_to_Photo, Audio_enhancer_NNDL, GENAI_lab, LSE, SCR-SEE" width="49%"></a>
-</p>
-
-<p align="center">
-<a href="https://github.com/SharvinDmello?tab=repositories"><img src="profile/cards/project-3.svg" alt="Projects: Lip_reading_Demo_using_CV, Hand_gesture_recognization_using_iot, RL_lab, Music_player_using_shell, IPR-SEE" width="49%"></a>
-<a href="https://github.com/SharvinDmello?tab=repositories"><img src="profile/cards/project-4.svg" alt="Projects: Generate_story_NLP, Handwritten_digit_recognization_using_CPP, hack, Game_dev_suing_java, drs" width="49%"></a>
+<a href="https://github.com/SharvinDmello?tab=repositories"><img src="profile/cards/projects.svg" alt="Things I&apos;ve made: GENAI_lab, Magazine_tasc, RL_lab, hack, Scribble_to_Photo, DSA-Marathon-AIML-NMAMIT, LSE, Lip_reading_Demo_using_CV, Generate_story_NLP, Document_management_reactjs, Audio_enhancer_NNDL, Hand_gesture_recognization_using_iot, Handwritten_digit_recognization_using_CPP, Music_player_using_shell, Multi_emotion_detector_app, Game_dev_suing_java, NEW_CV, SCR-SEE, IPR-SEE, drs" width="100%"></a>
 </p>
 
 <p align="center">

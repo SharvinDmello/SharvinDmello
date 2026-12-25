@@ -46,7 +46,6 @@ query ($login: String!) {
       totalCount
       nodes {
         name
-        description
         pushedAt
         stargazerCount
         defaultBranchRef {
@@ -194,7 +193,6 @@ async function main() {
         const bytes = edges.reduce((sum, e) => sum + e.size, 0) || 1;
         return {
           name: repo.name,
-          description: repo.description,
           pushedAt: repo.pushedAt,
           stars: repo.stargazerCount,
           commits: repo.defaultBranchRef?.target?.history?.totalCount,

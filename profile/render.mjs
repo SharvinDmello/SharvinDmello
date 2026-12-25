@@ -18,8 +18,6 @@ const FONTS = path.join(ROOT_DIR, 'node_modules/@fontsource');
 const W = 1280;
 const HALF = 624; // two of these sit side by side at 49% width
 const PAD = 40;
-const SLOTS = 4; // project cards; every public repo takes a turn in one of them
-const TURN = 8; // seconds each repo stays on screen, long enough to read it
 
 // Light lilac and peach on a dark plum fill. Every part carries its own background,
 // so the text stays readable whichever GitHub theme the visitor uses.
@@ -797,98 +795,48 @@ async function renderShelf(data) {
   });
 }
 
-// 6a. Projects heading
-const renderProjectsHeader = (count) =>
-  part(W, 88, 'Projects', heading(PAD, 50, "Things I've made", `all ${count} public repos, a few at a time`, W - PAD));
-
-// Little drawings for the project cards (64x64, drawn with a single pen)
-const DOODLES = {
-  pencil: 'M12 52l4-14L42 12q5-3 9 1t1 9L26 48ZM38 16l10 10M16 38l10 10M34 56q6-7 11 0t11-2',
-  digit: 'M10 9q22-3 44 1 2 22 0 44-22 3-44 0-2-23 0-45M22 21q10-2 20 0-9 11-12 24M25 34h12',
-  hand: 'M21 36V16q0-5 4-5t4 5v14V11q0-5 4-5t4 5v19V14q0-5 4-5t4 5v18V22q0-4 4-4t4 4v18q0 17-16 17-11 0-16-9l-9-14q-2-5 2-6t7 4ZM6 16q3-6 8-8M4 26q0-3 1-5',
-  lips: 'M6 32q10-15 19-14 5 0 7 4 2-4 7-4 9-1 19 14-11 18-26 18T6 32ZM8 32q24 8 48 0M18 35v5M26 36v6M34 36v6M42 35v5',
-  book: 'M32 16Q20 8 6 12v38q14-4 26 4 12-8 26-4V12Q44 8 32 16ZM32 16v38M13 21q7-1 13 2M13 30q7-1 13 2M38 23q6-3 13-2M38 32q6-3 13-2',
-  wave: 'M4 32h5l4-12 5 26 5-36 5 42 4-20M36 32q4-12 8 0t8 0 8 0',
-  files: 'M8 14q0-4 4-4h14l8 8v26q0 3-3 3H11q-3 0-3-3ZM26 10v9h8M14 27h13M14 34h13M42 20q10 2 10 14M47 30l5 5 5-6M40 54q8 1 12-6',
-  face: 'M32 7q25 1 25 25T32 57 7 32 32 7M22 24v5M42 24v5M19 38q13 14 26 0M4 14V5h9M51 5h9v9M60 50v9h-9M13 59H4v-9',
-  photo: 'M6 12q12-2 24 0 1 16 0 32-12 2-24 0-1-16 0-32M12 38q2-9 6-9t6 9M18 17q5 0 5 5t-5 5-5-5 5-5M36 28h8M41 24l4 4-4 5M50 14h9v32h-9M53 22h3M53 29h3M53 36h3',
-  game: 'M18 20h28q12 0 13 18 1 13-7 13-5 0-10-10H22q-5 10-10 10-8 0-7-13 1-18 13-18ZM20 26v10M15 31h10M42 28v1M47 34v1M32 20q0-9 9-10',
-  notebook: 'M14 7q19-2 38 0 2 25 0 50-19 2-38 0ZM23 8v49M9 16h9M9 27h9M9 38h9M9 49h9M31 20h14M31 28h14M31 36h9',
-  quiz: 'M7 10q25-4 50 0 3 16 0 33-13 3-26 2L18 57l1-13-12-2Q4 26 7 10ZM26 21q1-6 7-5 6 2 4 7-1 3-5 5v4M32 37v1',
-  phone: 'M19 6q13-2 26 0 3 0 3 4v44q0 4-3 4-13 1-26 0-3 0-3-4V10q0-4 3-4ZM17 14h30M17 48h30M31 53h2M25 24l7 7 7-7M25 34l7 7 7-7',
-  terminal: 'M6 12q26-3 52 0 2 20 0 40-26 3-52 0-2-20 0-40M6 21h52M15 29l7 6-7 6M28 42h13',
-  music: 'M22 46V15l28-6v31M22 23l28-6M22 46q0 7-7 8t-8-5 7-7 8 4M50 40q0 7-7 8t-8-5 7-7 8 4',
-  tree: 'M32 8q5 0 5 5t-5 5-5-5 5-5M16 28q5 0 5 5t-5 5-5-5 5-5M48 28q5 0 5 5t-5 5-5-5 5-5M9 47q4 0 4 5t-4 4-5-4 5-5M25 47q4 0 4 5t-4 4-5-4 5-5M28 17l-8 12M36 17l8 12M14 38l-4 9M18 38l5 9',
-  code: 'M21 18L7 32l14 14M43 18l14 14-14 14M37 10L27 54'
-};
-
-// A row of boxes: joined by arrows when it is a process, side by side when it is just contents
-function sketchRow(items, x, right, y, arrows) {
-  const size = 16;
-  const widths = items.map((label) => label.length * 8.7 + 24);
-  const spare = right - x - widths.reduce((a, b) => a + b, 0);
-  const gap = arrows ? Math.max(20, Math.min(64, spare / Math.max(1, items.length - 1))) : 12;
-  let bx = x;
-  return items
-    .map((label, i) => {
-      const w = widths[i];
-      const last = arrows && i === items.length - 1;
-      const color = last ? C.accent : C.ramp[2];
-      const box = `<path d="${penBox(bx, y, w, 38, 10, 1.4)}Z" fill="${color}" fill-opacity=".14"/>${pen(penBox(bx, y, w, 38, 10, 1.4), color, 1.8)}${text(bx + w / 2, y + 25, size, C.text, label, { anchor: 'middle' })}`;
-      const from = bx + w + 5;
-      const to = bx + w + gap - 5;
-      bx += w + gap;
-      if (!arrows || last) return box;
-      return `${box}${pen(`M${r1(from)} ${y + 20}Q${r1((from + to) / 2)} ${y + 14} ${r1(to)} ${y + 19}`, C.text, 2, 'class="go"')}${pen(`M${r1(to - 6)} ${y + 13}L${r1(to)} ${y + 19}L${r1(to - 7)} ${y + 24}`, C.text, 2)}`;
-    })
-    .join('');
-}
-
-// 6b. One project card. Its repos take turns; the first is visible even without animation.
-async function renderSlot(repos, slot, notes) {
-  const H = 312;
-  const x = PAD;
-  const right = HALF - PAD;
-  const total = repos.length * TURN;
-  const pct = (sec) => ((sec / total) * 100).toFixed(2);
-  const cards = repos.map((repo, k) => {
-    const note = notes[repo.name] ?? {};
-    const lines = wrapText(note.about || repo.description || 'A new one. I have not written about it yet.', 58).slice(0, 2);
-    const share = (l) => (repo.languages.length > 1 ? `${l.name} ${Math.max(1, Math.round(l.percent))}%` : l.name);
-    // Two languages if they fit beside the commit count, otherwise just the main one
-    const two = repo.languages.slice(0, 2).map(share).join(', ');
-    const label = two.length <= 24 ? two : share(repo.languages[0]);
-    const facts = [
-      repo.stars && `${repo.stars} ${repo.stars === 1 ? 'star' : 'stars'}`,
-      repo.commits && `${repo.commits} ${repo.commits === 1 ? 'commit' : 'commits'}`,
-      `${formatDateShort(repo.pushedAt.slice(0, 10))}, ${repo.pushedAt.slice(0, 4)}`
-    ].filter(Boolean);
-    const name = repo.name.length > 42 ? `${repo.name.slice(0, 41)}…` : repo.name;
-    const size = name.length > 32 ? 18 : 22;
-    const color = k % 2 ? C.ramp[3] : C.accent;
-    const row = note.flow ?? note.inside ?? [];
-    const madeWith = note.made?.join(', ');
-    return `<g class="turn" style="opacity:${k ? 0 : 1};animation-delay:${(k * TURN - total - 1 - (SLOTS - 1 - slot) * 0.5).toFixed(2)}s">
-<g transform="translate(${right - 60} 24)">${pen(DOODLES[note.doodle] ?? DOODLES.code, color, 2.4)}</g>
-${text(x, 54, size, C.text, name, { bold: true })}
-${pen(penLine(x, 66, x + name.length * size * 0.26, 64), color, 2.8)}
-${lines.map((l, i) => text(x, 108 + i * 25, 17, C.muted, l)).join('')}
-${row.length ? sketchRow(row, x, right, 158, Boolean(note.flow)) : ''}
-${madeWith ? text(x, 230, 16, C.muted, 'made with') + text(x + 92, 230, 16, C.text, madeWith) : note.inside ? text(x, 230, 16, C.muted, "what's inside the repo") : ''}
-${pen(penLine(x, 248, right, 247, 1.4), C.line, 1.2)}
-${label ? `<circle cx="${x + 6}" cy="271" r="6" fill="${color}"/>${text(x + 21, 277, 16, C.text, label)}` : ''}
-${text(right, 277, 16, C.muted, facts.join('  ·  '), { anchor: 'end' })}
-</g>`;
+// 6. Every public repo by name, newest push first. New repos show up here on their own.
+async function renderProjects(data) {
+  const gap = 14;
+  const th = 46;
+  const top = 86;
+  const full = W - PAD * 2;
+  const rows = [[]];
+  let used = 0;
+  for (const repo of data.repos) {
+    const name = repo.name.length > 48 ? `${repo.name.slice(0, 47)}…` : repo.name;
+    const w = [...name].reduce((sum, ch) => sum + (/[A-Z]/.test(ch) ? 12.6 : 9.3), 66); // capitals are wider
+    if (used && used + gap + w > full) {
+      rows.push([]);
+      used = 0;
+    }
+    rows[rows.length - 1].push({ name, w });
+    used += (used ? gap : 0) + w;
+  }
+  let n = 0;
+  const tags = rows.flatMap((row, ri) => {
+    // Stretch each full row to the same right edge; leave the last one as it falls
+    const spare = full - row.reduce((sum, t) => sum + t.w, 0) - gap * (row.length - 1);
+    const extra = ri < rows.length - 1 ? spare / row.length : 0;
+    let x = PAD;
+    return row.map((tag) => {
+      const i = n++;
+      const y = top + ri * (th + gap);
+      const w = tag.w + extra;
+      const color = i % 5 === 0 ? C.accent : C.ramp[3];
+      const svg = `<g class="tag" style="animation-delay:${(i * 0.35).toFixed(2)}s;transform-origin:${r1(x + w / 2)}px ${y + th / 2}px">
+${pen(penBox(x, y, w, th, 16, 1.8), i % 5 === 0 ? C.accent : C.ramp[2], 1.8)}
+${pen(penBox(x + 17, y + 12, 18, 22, 3, 0.9), color, 1.7)}${pen(`M${r1(x + 22)} ${y + 13}V${y + 33}M${r1(x + 26)} ${y + 20}H${r1(x + 32)}`, color, 1.4)}
+${text(x + 47, y + 29, 17, C.text, tag.name)}</g>`;
+      x += w + gap;
+      return svg;
+    });
   });
-  return part(HALF, H, `Projects: ${repos.map((repo) => `${repo.name}${notes[repo.name] ? `: ${notes[repo.name].about}` : ''}`).join(' ')}`, cards.join('\n'), {
-    css: `.go{stroke-dasharray:6 6;animation:go 1.2s linear infinite}
-@keyframes go{to{stroke-dashoffset:-12}}
-${
-  repos.length > 1
-    ? `.turn{animation:turn ${total}s ease-in-out infinite}
-@keyframes turn{0%{opacity:0;transform:translateX(14px)}${pct(0.45)}%,${pct(TURN - 0.35)}%{opacity:1;transform:none}${pct(TURN)}%,100%{opacity:0;transform:translateX(-14px)}}`
-    : ''
-}`
+  const H = top + rows.length * (th + gap) + 22;
+  const count = data.repos.length;
+  return part(W, H, `Things I've made: ${data.repos.map((repo) => repo.name).join(', ')}`, heading(PAD, 50, "Things I've made", `${count} public ${count === 1 ? 'repo' : 'repos'}`, W - PAD) + tags.join('\n'), {
+    css: `.tag{animation:tag ${(count * 0.35 + 1).toFixed(1)}s ease-in-out infinite}
+@keyframes tag{0%,9%,100%{transform:none}3%{transform:rotate(-1.4deg) translateY(-2px)}6%{transform:rotate(1deg)}}`
   });
 }
 
@@ -903,12 +851,11 @@ ${text(PAD + 48, 55, 20, C.text, link.label, { bold: true })}${text(HALF - PAD, 
     { css: '.hi{animation:hi 4s ease-in-out infinite}@keyframes hi{0%,24%,100%{transform:none}6%,18%{transform:rotate(-12deg)}12%{transform:rotate(12deg)}}' }
   );
 
-function buildReadme(config, slots) {
+function buildReadme(config, data) {
   const img = (name, alt, width) =>
     `<img src="profile/cards/${name}.svg" alt="${escapeXml(alt)}" width="${width}">`;
   const link = (url, inner) => `<a href="${escapeXml(url)}">${inner}</a>`;
   const reposUrl = `https://github.com/${config.username}?tab=repositories`;
-  const cards = slots.map((repos, i) => link(reposUrl, img(`project-${i + 1}`, `Projects: ${repos.map((r) => r.name).join(', ')}`, '49%')));
   const rows = [
     [img('header', `${config.name}, ${config.role}. ${config.about}`, '100%')],
     [img('stack', `Things I work with: ${config.stack.map((s) => s.name).join(', ')}`, '100%')],
@@ -917,8 +864,7 @@ function buildReadme(config, slots) {
     [img('weeks', 'Contributions week by week', '100%')],
     [img('petals', 'Contributions by month', '49%'), img('weekdays', 'Contributions by weekday', '49%')],
     [img('commits', 'Commits by project', '49%'), img('shelf', 'Repos by main language', '49%')],
-    [img('projects', "Things I've made", '100%')],
-    ...Array.from({ length: Math.ceil(cards.length / 2) }, (_, i) => cards.slice(i * 2, i * 2 + 2)),
+    [link(reposUrl, img('projects', `Things I've made: ${data.repos.map((repo) => repo.name).join(', ')}`, '100%'))],
     config.links.map((l) => link(l.url, img(`link-${l.id}`, `${l.label} (${l.handle})`, '49%')))
   ];
   return `<!-- Generated by profile/render.mjs. Edit profile/config.json instead. -->\n\n${rows.map((r) => `<p align="center">\n${r.join('\n')}\n</p>`).join('\n\n')}\n`;
@@ -928,12 +874,6 @@ async function main() {
   const config = JSON.parse(await readFile(CONFIG_PATH, 'utf8'));
   const data = existsSync(DATA_PATH) ? JSON.parse(await readFile(DATA_PATH, 'utf8')) : buildSampleData(config.username);
   if (data.isSample) console.log('No profile/data/github.json found; rendering with sample data.');
-
-  // Projects with a how-it-works sketch go first, newest first within each group; dealt out across the slots
-  const sketched = (repo) => Boolean(config.projects[repo.name]?.flow);
-  const ordered = [...data.repos.filter(sketched), ...data.repos.filter((repo) => !sketched(repo))];
-  const slots = Array.from({ length: SLOTS }, (_, i) => ordered.filter((_, k) => k % SLOTS === i)).filter((s) => s.length);
-  if (slots.length % 2) slots.push(slots[0]); // keep the two-column row full
 
   const grid = largestShape(await buildAvatarGrid(config.avatar));
   const files = {};
@@ -948,8 +888,7 @@ async function main() {
   await add('weekdays', renderWeekdays(data));
   await add('commits', renderCommits(data));
   await add('shelf', renderShelf(data));
-  await add('projects', renderProjectsHeader(data.repos.length));
-  for (const [i, repos] of slots.entries()) await add(`project-${i + 1}`, renderSlot(repos, i, config.projects));
+  await add('projects', renderProjects(data));
   for (const [i, link] of config.links.entries()) await add(`link-${link.id}`, renderLink(link, i));
 
   await mkdir(CARDS_DIR, { recursive: true });
@@ -957,7 +896,7 @@ async function main() {
     if (old.endsWith('.svg') && !files[old.slice(0, -4)]) await rm(path.join(CARDS_DIR, old));
   }
   await Promise.all(Object.entries(files).map(([name, svg]) => writeFile(path.join(CARDS_DIR, `${name}.svg`), svg)));
-  await writeFile(README_PATH, buildReadme(config, slots));
+  await writeFile(README_PATH, buildReadme(config, data));
   console.log(`Rendered ${Object.keys(files).length} images and README.md`);
 }
 
