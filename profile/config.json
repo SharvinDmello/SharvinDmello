@@ -264,22 +264,22 @@
         "Flutter",
         "Dart"
       ]
+    }
+  },
+  "links": [
+    {
+      "id": "github",
+      "label": "GitHub",
+      "handle": "@SharvinDmello",
+      "url": "https://github.com/SharvinDmello",
+      "icon": "siGithub"
     },
-    "links": [
-      {
-        "id": "github",
-        "label": "GitHub",
-        "handle": "@SharvinDmello",
-        "url": "https://github.com/SharvinDmello",
-        "icon": "siGithub"
-      },
-      {
-        "id": "linkedin",
-        "label": "LinkedIn",
-        "handle": "contactsharvindmello",
-        "url": "https://www.linkedin.com/in/contactsharvindmello",
-        "icon": "custom:linkedin"
-      }
-    ]
-  }
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "handle": "contactsharvindmello",
+      "url": "https://www.linkedin.com/in/contactsharvindmello",
+      "icon": "custom:linkedin"
+    }
+  ]
 }
