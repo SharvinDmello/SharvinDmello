@@ -1,4 +1,5 @@
 // Renders each part of the profile as its own hand-drawn looking SVG.
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,8 +12,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(__dirname, 'config.json');
 const DATA_PATH = path.join(__dirname, 'data', 'github.json');
-const CARDS_DIR = path.join(__dirname, 'cards');
-const README_PATH = path.join(ROOT_DIR, 'README.md');
+// The preview draws into its own folder, so sample pictures never replace the real ones
+const OUT_DIR = process.env.OUT_DIR || ROOT_DIR;
+const CARDS_DIR = path.join(OUT_DIR, 'profile', 'cards');
+const README_PATH = path.join(OUT_DIR, 'README.md');
 const FONTS = path.join(ROOT_DIR, 'node_modules/@fontsource');
 
 const W = 1280;
@@ -22,7 +25,6 @@ const PAD = 40;
 // Light lilac and peach on a dark plum fill. Every part carries its own background,
 // so the text stays readable whichever GitHub theme the visitor uses.
 const C = {
-  card: '#2A2439',
   bg: '#1D1928',
   text: '#FFFFFF',
   muted: '#D6CEE4',
@@ -666,7 +668,7 @@ ${late && late < h ? pen(`M${r1(x)} ${r1(top + late)}h${r1(bw)}`, C.accent, 1.3)
   const plus = now.total - before.total;
   const facts = [
     [String(now.total), 'this week so far', plus === 0 ? 'same as last week' : `${Math.abs(plus)} ${plus > 0 ? 'more' : 'fewer'} than last week`],
-    [String(before.total), 'last week', before.total >= usual ? 'busier than usual' : 'quieter than usual'],
+    [String(before.total), 'last week', before.total > usual ? 'busier than usual' : before.total < usual ? 'quieter than usual' : 'same as usual'],
     [usual.toFixed(1), 'a usual week', `average of ${weeks.length} weeks`],
     [String(best.total), 'best week', best.total ? `week of ${formatDateShort(best.date)}` : 'still to come'],
     [`${sum ? Math.round((weeks.reduce((n, w) => n + w.weekend, 0) / sum) * 100) : 0}%`, 'done on weekends', 'Saturday and Sunday'],
@@ -796,160 +798,7 @@ async function renderShelf(data) {
   });
 }
 
-// 6. Every public repo by name: a small robot projects them on the wall one at a time, newest push first.
-const DOODLES = {
-  pencil: 'M12 52l4-14L42 12q5-3 9 1t1 9L26 48ZM38 16l10 10M16 38l10 10M34 56q6-7 11 0t11-2',
-  digit: 'M10 9q22-3 44 1 2 22 0 44-22 3-44 0-2-23 0-45M22 21q10-2 20 0-9 11-12 24M25 34h12',
-  hand: 'M21 36V16q0-5 4-5t4 5v14V11q0-5 4-5t4 5v19V14q0-5 4-5t4 5v18V22q0-4 4-4t4 4v18q0 17-16 17-11 0-16-9l-9-14q-2-5 2-6t7 4ZM6 16q3-6 8-8M4 26q0-3 1-5',
-  lips: 'M6 32q10-15 19-14 5 0 7 4 2-4 7-4 9-1 19 14-11 18-26 18T6 32ZM8 32q24 8 48 0M18 35v5M26 36v6M34 36v6M42 35v5',
-  book: 'M32 16Q20 8 6 12v38q14-4 26 4 12-8 26-4V12Q44 8 32 16ZM32 16v38M13 21q7-1 13 2M13 30q7-1 13 2M38 23q6-3 13-2M38 32q6-3 13-2',
-  wave: 'M4 32h5l4-12 5 26 5-36 5 42 4-20M36 32q4-12 8 0t8 0 8 0',
-  files: 'M8 14q0-4 4-4h14l8 8v26q0 3-3 3H11q-3 0-3-3ZM26 10v9h8M14 27h13M14 34h13M42 20q10 2 10 14M47 30l5 5 5-6M40 54q8 1 12-6',
-  face: 'M32 7q25 1 25 25T32 57 7 32 32 7M22 24v5M42 24v5M19 38q13 14 26 0M4 14V5h9M51 5h9v9M60 50v9h-9M13 59H4v-9',
-  photo: 'M6 12q12-2 24 0 1 16 0 32-12 2-24 0-1-16 0-32M12 38q2-9 6-9t6 9M18 17q5 0 5 5t-5 5-5-5 5-5M36 28h8M41 24l4 4-4 5M50 14h9v32h-9M53 22h3M53 29h3M53 36h3',
-  game: 'M18 20h28q12 0 13 18 1 13-7 13-5 0-10-10H22q-5 10-10 10-8 0-7-13 1-18 13-18ZM20 26v10M15 31h10M42 28v1M47 34v1M32 20q0-9 9-10',
-  notebook: 'M14 7q19-2 38 0 2 25 0 50-19 2-38 0ZM23 8v49M9 16h9M9 27h9M9 38h9M9 49h9M31 20h14M31 28h14M31 36h9',
-  quiz: 'M7 10q25-4 50 0 3 16 0 33-13 3-26 2L18 57l1-13-12-2Q4 26 7 10ZM26 21q1-6 7-5 6 2 4 7-1 3-5 5v4M32 37v1',
-  phone: 'M19 6q13-2 26 0 3 0 3 4v44q0 4-3 4-13 1-26 0-3 0-3-4V10q0-4 3-4ZM17 14h30M17 48h30M31 53h2M25 24l7 7 7-7M25 34l7 7 7-7',
-  terminal: 'M6 12q26-3 52 0 2 20 0 40-26 3-52 0-2-20 0-40M6 21h52M15 29l7 6-7 6M28 42h13',
-  music: 'M22 46V15l28-6v31M22 23l28-6M22 46q0 7-7 8t-8-5 7-7 8 4M50 40q0 7-7 8t-8-5 7-7 8 4',
-  tree: 'M32 8q5 0 5 5t-5 5-5-5 5-5M16 28q5 0 5 5t-5 5-5-5 5-5M48 28q5 0 5 5t-5 5-5-5 5-5M9 47q4 0 4 5t-4 4-5-4 5-5M25 47q4 0 4 5t-4 4-5-4 5-5M28 17l-8 12M36 17l8 12M14 38l-4 9M18 38l5 9',
-  code: 'M21 18L7 32l14 14M43 18l14 14-14 14M37 10L27 54',
-  robot: 'M14 20q18-3 36 0 2 14 0 28-18 3-36 0-2-14 0-28M32 18V9M32 9q3 0 3-3t-3-3-3 3 3 3M24 29v5M40 29v5M25 41q7 4 14 0M14 29H8v10h6M50 29h6v10h-6M24 49v9M40 49v9',
-  eye: 'M4 34Q32 6 60 34 32 62 4 34M32 22q12 0 12 12T32 46 20 34 32 22M32 30q4 0 4 4t-4 4-4-4 4-4M32 11V4M14 16l-4-5M50 16l4-5',
-  steps: 'M4 58h14V46h14V34h14V22h12M52 22V5l10 4-10 5M10 50q4 0 4-4t-4-4-4 4 4 4',
-  sparkle: 'M26 8q3 21 21 24-18 4-21 24-3-20-21-24 18-3 21-24M50 5q1 8 8 10-7 2-8 10-1-8-8-10 7-2 8-10M51 43q1 6 6 8-5 2-6 8-1-6-6-8 5-2 6-8',
-  browser: 'M6 12q26-3 52 0 2 20 0 40-26 3-52 0-2-20 0-40M6 22h52M12 17h1M18 17h1M24 17h1M14 31q8-1 16 0 1 7 0 14-8 1-16 0-1-7 0-14M38 32h12M38 38h12M38 44h8',
-  chart: 'M8 8q-1 24 0 48 24 1 48 0M18 48V36M29 48V26M40 48V31M51 48V15M16 26l12-10 11 6 13-14',
-  chat: 'M8 10q24-4 48 0 3 15 0 30-14 3-28 2L16 54l1-13-9-1Q5 25 8 10ZM20 25v1M32 25v1M44 25v1'
-};
-
-// The drawing comes from words in the repo name, then from its main language, so new repos get one too
-const DOODLE_WORDS = [
-  [/^(audio|sound|speech|voice|noise)/, 'wave'],
-  [/^(lips?|mouth)$/, 'lips'],
-  [/^(hands?|gestures?)$/, 'hand'],
-  [/^(digits?|numbers?|mnist|calculator)$/, 'digit'],
-  [/^(story|stories|books?|library|blog|notes?)$/, 'book'],
-  [/^(scribble|sketch|draw|paint|art)/, 'pencil'],
-  [/^(document|file|pdf|invoice|resume)/, 'files'],
-  [/^(emotions?|face|faces|mood)$/, 'face'],
-  [/^(photos?|images?|magazine|gallery|camera)$/, 'photo'],
-  [/^(games?|chess|snake|puzzle)$/, 'game'],
-  [/^(music|songs?|player)$/, 'music'],
-  [/^(genai|llm|gpt|gemini)$/, 'sparkle'],
-  [/^(rl|reinforcement)$/, 'steps'],
-  [/^(robots?|ros|bot|agents?|iot|arduino)$/, 'robot'],
-  [/^(cv|vision|detect\w*|yolo)$/, 'eye'],
-  [/^(dsa|algorithms?|trees?|graphs?|leetcode)$/, 'tree'],
-  [/^(see|lse|exams?|quiz|tests?)$/, 'quiz'],
-  [/^(hack\w*|shell|linux|terminal|cli|bash)$/, 'terminal'],
-  [/^(chat\w*|messag\w*)$/, 'chat'],
-  [/^(data|dashboard|stock|predict\w*|analysis|price)$/, 'chart'],
-  [/^(app|android|flutter|mobile)$/, 'phone'],
-  [/^(web|website|portfolio|site|react\w*)$/, 'browser']
-];
-const DOODLE_LANGS = {
-  'Jupyter Notebook': 'notebook', Dart: 'phone', Kotlin: 'phone', Swift: 'phone', Shell: 'terminal',
-  HTML: 'browser', CSS: 'browser', JavaScript: 'browser', TypeScript: 'browser'
-};
-function pickDoodle(repo) {
-  const words = repo.name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z]+/);
-  const hit = DOODLE_WORDS.find(([pattern]) => words.some((word) => pattern.test(word)));
-  return DOODLES[hit?.[1] ?? DOODLE_LANGS[repo.languages[0]?.name] ?? 'code'];
-}
-
-// Break a repo name after _ or - so it fits on two lines
-function nameLines(name) {
-  if (name.length <= 24) return [name];
-  let first = '';
-  const bits = name.match(/[^_-]*[_-]*/g).filter(Boolean);
-  while (bits.length > 1 && (first + bits[0]).length <= Math.max(20, name.length / 2)) first += bits.shift();
-  const rest = bits.join('');
-  return [first, rest].filter(Boolean).map((l) => (l.length > 28 ? `${l.slice(0, 27)}…` : l));
-}
-
-async function renderProjects(data) {
-  const H = 340;
-  const turn = 4; // seconds per repo
-  const repos = data.repos;
-  const n = repos.length;
-  const total = n * turn;
-  const pct = (sec, of = total) => ((sec / of) * 100).toFixed(3);
-  const start = 1.8; // open the page with the first repo already lit up and drawn
-  const own = (k) => `animation-delay:${(k ? k * turn - total - start : -start).toFixed(2)}s`;
-  const beat = `animation-delay:${-start}s`;
-  const lens = [203, 156]; // the light comes out of here
-  const spot = { x: 800, y: 194, rx: 428, ry: 112 };
-
-  const shows = repos.map((repo, k) => {
-    const color = k % 2 ? C.ramp[3] : C.accent;
-    const lines = nameLines(repo.name);
-    const ems = Math.max(...lines.map((l) => [...l].reduce((sum, ch) => sum + (/[A-Z]/.test(ch) ? 0.74 : 0.57), 0)));
-    const size = Math.min(50, Math.floor(520 / ems));
-    const width = ems * size;
-    const left = spot.x - (128 + 36 + width) / 2;
-    const tx = left + 128 + 36;
-    const base = lines.length > 1 ? spot.y - 6 : spot.y + 14;
-    const doodle = pickDoodle(repo);
-    return `<g class="show" style="opacity:${k ? 0 : 1};${own(k)}">
-<g transform="translate(${r1(left)} ${spot.y - 66}) scale(2)">${pen(doodle, C.ramp[1], 1.4)}${pen(doodle, color, 1.8, `class="draw" pathLength="1" style="${own(k)}"`)}</g>
-${lines.map((l, i) => text(r1(tx), r1(base + i * size * 1.15), size, C.text, l, { bold: true })).join('')}
-${pen(penLine(tx, base + (lines.length - 1) * size * 1.15 + 17, tx + width * 0.7, base + (lines.length - 1) * size * 1.15 + 15, 2), color, 3)}</g>`;
-  });
-  const numbers = repos.map((_, k) => `<g class="count" style="opacity:${k ? 0 : 1};${own(k)}">${text(122, 249, 23, C.accent, String(k + 1), { bold: true, anchor: 'middle' })}</g>`);
-
-  // The cone of light touches the top and bottom of the spot on the wall
-  const light = `<g class="beam" style="${beat}"><path d="M${lens[0]} ${lens[1] - 13}L${spot.x - 130} ${spot.y - spot.ry + 5}V${spot.y + spot.ry - 5}L${lens[0]} ${lens[1] + 13}Z" fill="url(#cone)"/>
-<ellipse cx="${spot.x}" cy="${spot.y}" rx="${spot.rx}" ry="${spot.ry}" fill="${C.card}"/><ellipse cx="${spot.x}" cy="${spot.y}" rx="${spot.rx}" ry="${spot.ry}" fill="${C.accent}" fill-opacity=".07"/>
-${pen(`M${spot.x - spot.rx} ${spot.y + 4}C${spot.x - spot.rx + 6} ${spot.y - 84} ${spot.x - 210} ${spot.y - spot.ry - 2} ${spot.x + 8} ${spot.y - spot.ry}S${spot.x + spot.rx + 3} ${spot.y - 74} ${spot.x + spot.rx} ${spot.y + 3}S${spot.x + 214} ${spot.y + spot.ry + 3} ${spot.x - 6} ${spot.y + spot.ry - 1}S${spot.x - spot.rx - 3} ${spot.y + 80} ${spot.x - spot.rx + 1} ${spot.y - 7}`, C.accent, 2.2, 'opacity=".75"')}</g>`;
-
-  const fill = (d, color = C.card) => `<path d="${d}Z" fill="${color}"/>`;
-  const head = penBox(62, 112, 118, 82, 20, 1.6);
-  const barrel = penBox(180, 136, 21, 40, 6, 1);
-  const torso = penBox(76, 206, 92, 70, 14, 1.4);
-  const robot = `${pen(penLine(34, 311, 214, 310, 1.6), C.line, 2)}
-<circle cx="98" cy="294" r="15" fill="${C.card}" stroke="${C.ramp[3]}" stroke-width="2.4"/><circle cx="146" cy="294" r="15" fill="${C.card}" stroke="${C.ramp[3]}" stroke-width="2.4"/>${pen('M98 293v2M146 293v2', C.ramp[3], 4)}
-<g class="bob" style="${beat}">${pen('M112 194v12M132 194v12', C.ramp[3], 2.4)}
-${fill(torso)}${pen(torso, C.ramp[3], 2.6)}${fill(penBox(94, 224, 56, 36, 7, 1), C.bg)}${pen(penBox(94, 224, 56, 36, 7, 1), C.accent, 2)}${numbers.join('')}
-${pen('M76 222q-24 6 -24 30M46 262q-3 -10 6 -10t7 10', C.ramp[3], 2.6)}<g class="press" style="${beat}">${pen('M168 222q24 8 27 -18M188 196q0 9 7 8t6 -9', C.ramp[3], 2.6)}</g>
-${pen('M108 112q-3 -10 0 -18', C.ramp[3], 2.4)}<circle class="bulb" style="${beat}" cx="108" cy="87" r="7" fill="${C.accent}"/>
-${fill(head)}${pen(head, C.ramp[3], 2.6)}${pen('M62 142q-9 0 -9 11t9 11', C.ramp[3], 2.4)}
-${fill(barrel)}${pen(barrel, C.accent, 2.4)}
-<circle cx="132" cy="146" r="15" fill="${C.text}"/><g class="blink" style="${beat}"><circle cx="138" cy="146" r="6.5" fill="${C.bg}"/></g>
-${pen('M96 176q18 9 38 1', C.ramp[3], 2.4)}<circle cx="91" cy="162" r="6" fill="${C.accent}" opacity=".45"/></g>`;
-
-  const body = n
-    ? `<defs><linearGradient id="cone" x1="0" x2="1"><stop stop-color="${C.accent}" stop-opacity=".5"/><stop offset="1" stop-color="${C.accent}" stop-opacity=".1"/></linearGradient></defs>
-${light}${shows.join('\n')}${robot}`
-    : `${robot}${text(300, 200, 24, C.muted, 'The first one is on its way.')}`;
-  const at = `transform-origin:${lens[0]}px ${lens[1]}px`;
-  const small = 'opacity:0;transform:scale(.04)';
-  return part(W, H, `Things I've made: ${repos.map((repo) => repo.name).join(', ')}`, heading(PAD, 50, "Things I've made", `${n} public ${n === 1 ? 'repo' : 'repos'}`, W - PAD) + body, {
-    css: `.bob{animation:bob ${turn}s ease-in-out infinite}
-@keyframes bob{0%,50%,100%{transform:none}25%,75%{transform:translateY(-3px)}}
-${
-  n > 1
-    ? `.beam{${at};animation:beam ${turn}s ease-in-out infinite}
-@keyframes beam{0%{${small}}${pct(0.5, turn)}%,${pct(turn - 0.4, turn)}%{opacity:1;transform:none}100%{${small}}}
-.show{${at};animation:show ${total}s ease-in-out infinite}
-@keyframes show{0%{${small}}${pct(0.5)}%,${pct(turn - 0.4)}%{opacity:1;transform:none}${pct(turn)}%,100%{${small}}}
-.draw{stroke-dasharray:1 1.1;animation:draw ${total}s linear infinite}
-@keyframes draw{0%,${pct(0.3)}%{stroke-dashoffset:1.05}${pct(1.7)}%,100%{stroke-dashoffset:0}}
-.count{animation:count ${total}s step-end infinite}
-@keyframes count{0%{opacity:1}${pct(turn)}%,100%{opacity:0}}
-.blink{transform-origin:138px 146px;animation:blink ${turn}s ease-in-out infinite}
-@keyframes blink{0%,100%{transform:scaleY(.1)}8%,92%{transform:none}}
-.press{transform-origin:168px 222px;animation:press ${turn}s ease-in-out infinite}
-@keyframes press{0%,100%{transform:rotate(-14deg)}10%,88%{transform:none}}
-.bulb{animation:bulb ${turn}s ease-in-out infinite}
-@keyframes bulb{0%,100%{fill:${C.text}}12%,86%{fill:${C.accent}}}`
-    : ''
-}`
-  });
-}
-
-// 7. Links
+// 6. Links
 const renderLink = (link, i) =>
   part(
     HALF,
@@ -960,11 +809,10 @@ ${text(PAD + 48, 55, 20, C.text, link.label, { bold: true })}${text(HALF - PAD, 
     { css: '.hi{animation:hi 4s ease-in-out infinite}@keyframes hi{0%,24%,100%{transform:none}6%,18%{transform:rotate(-12deg)}12%{transform:rotate(12deg)}}' }
   );
 
-function buildReadme(config, data) {
+function buildReadme(config, fileNames) {
   const img = (name, alt, width) =>
-    `<img src="profile/cards/${name}.svg" alt="${escapeXml(alt)}" width="${width}">`;
+    `<img src="profile/cards/${fileNames[name]}" alt="${escapeXml(alt)}" width="${width}">`;
   const link = (url, inner) => `<a href="${escapeXml(url)}">${inner}</a>`;
-  const reposUrl = `https://github.com/${config.username}?tab=repositories`;
   const rows = [
     [img('header', `${config.name}, ${config.role}. ${config.about}`, '100%')],
     [img('stack', `Things I work with: ${config.stack.map((s) => s.name).join(', ')}`, '100%')],
@@ -973,7 +821,6 @@ function buildReadme(config, data) {
     [img('weeks', 'Contributions week by week', '100%')],
     [img('petals', 'Contributions by month', '49%'), img('weekdays', 'Contributions by weekday', '49%')],
     [img('commits', 'Commits by project', '49%'), img('shelf', 'Repos by main language', '49%')],
-    [link(reposUrl, img('projects', `Things I've made: ${data.repos.map((repo) => repo.name).join(', ')}`, '100%'))],
     config.links.map((l) => link(l.url, img(`link-${l.id}`, `${l.label} (${l.handle})`, '49%')))
   ];
   return `<!-- Generated by profile/render.mjs. Edit profile/config.json instead. -->\n\n${rows.map((r) => `<p align="center">\n${r.join('\n')}\n</p>`).join('\n\n')}\n`;
@@ -997,15 +844,20 @@ async function main() {
   await add('weekdays', renderWeekdays(data));
   await add('commits', renderCommits(data));
   await add('shelf', renderShelf(data));
-  await add('projects', renderProjects(data));
   for (const [i, link] of config.links.entries()) await add(`link-${link.id}`, renderLink(link, i));
+
+  // GitHub and browsers keep each picture for minutes, so a changed picture gets a new file name
+  const fileNames = Object.fromEntries(
+    Object.entries(files).map(([name, svg]) => [name, `${name}-${createHash('sha256').update(svg).digest('hex').slice(0, 8)}.svg`])
+  );
+  const keep = new Set(Object.values(fileNames));
 
   await mkdir(CARDS_DIR, { recursive: true });
   for (const old of await readdir(CARDS_DIR)) {
-    if (old.endsWith('.svg') && !files[old.slice(0, -4)]) await rm(path.join(CARDS_DIR, old));
+    if (old.endsWith('.svg') && !keep.has(old)) await rm(path.join(CARDS_DIR, old));
   }
-  await Promise.all(Object.entries(files).map(([name, svg]) => writeFile(path.join(CARDS_DIR, `${name}.svg`), svg)));
-  await writeFile(README_PATH, buildReadme(config, data));
+  await Promise.all(Object.entries(files).map(([name, svg]) => writeFile(path.join(CARDS_DIR, fileNames[name]), svg)));
+  await writeFile(README_PATH, buildReadme(config, fileNames));
   console.log(`Rendered ${Object.keys(files).length} images and README.md`);
 }
 
