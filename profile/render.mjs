@@ -795,48 +795,47 @@ async function renderShelf(data) {
   });
 }
 
-// 6. Every public repo by name, newest push first. New repos show up here on their own.
+// 6. Every public repo by name, one at a time, newest push first. New repos join on their own.
 async function renderProjects(data) {
-  const gap = 14;
-  const th = 46;
-  const top = 86;
-  const full = W - PAD * 2;
-  const rows = [[]];
-  let used = 0;
-  for (const repo of data.repos) {
-    const name = repo.name.length > 48 ? `${repo.name.slice(0, 47)}…` : repo.name;
-    const w = [...name].reduce((sum, ch) => sum + (/[A-Z]/.test(ch) ? 12.6 : 9.3), 66); // capitals are wider
-    if (used && used + gap + w > full) {
-      rows.push([]);
-      used = 0;
-    }
-    rows[rows.length - 1].push({ name, w });
-    used += (used ? gap : 0) + w;
-  }
-  let n = 0;
-  const tags = rows.flatMap((row, ri) => {
-    // Stretch each full row to the same right edge; leave the last one as it falls
-    const spare = full - row.reduce((sum, t) => sum + t.w, 0) - gap * (row.length - 1);
-    const extra = ri < rows.length - 1 ? spare / row.length : 0;
-    let x = PAD;
-    return row.map((tag) => {
-      const i = n++;
-      const y = top + ri * (th + gap);
-      const w = tag.w + extra;
-      const color = i % 5 === 0 ? C.accent : C.ramp[3];
-      const svg = `<g class="tag" style="animation-delay:${(i * 0.35).toFixed(2)}s;transform-origin:${r1(x + w / 2)}px ${y + th / 2}px">
-${pen(penBox(x, y, w, th, 16, 1.8), i % 5 === 0 ? C.accent : C.ramp[2], 1.8)}
-${pen(penBox(x + 17, y + 12, 18, 22, 3, 0.9), color, 1.7)}${pen(`M${r1(x + 22)} ${y + 13}V${y + 33}M${r1(x + 26)} ${y + 20}H${r1(x + 32)}`, color, 1.4)}
-${text(x + 47, y + 29, 17, C.text, tag.name)}</g>`;
-      x += w + gap;
-      return svg;
-    });
+  const H = 258;
+  const turn = 3; // seconds per name
+  const repos = data.repos;
+  const n = repos.length;
+  const total = n * turn;
+  const pct = (sec) => ((sec / total) * 100).toFixed(2);
+  // Start slightly into the first turn, so a name is already showing when the page opens
+  const delay = (k) => `animation-delay:${(k * turn - total - 0.6).toFixed(2)}s`;
+
+  const names = repos.map((repo, k) => {
+    const ems = [...repo.name].reduce((sum, ch) => sum + (/[A-Z]/.test(ch) ? 0.74 : 0.55), 0);
+    const size = Math.min(44, Math.floor((W - PAD * 2 - 60) / ems));
+    const half = (ems * size) / 2;
+    return `<g class="turn" style="opacity:${k ? 0 : 1};${delay(k)}">
+${text(W / 2, 146, size, C.text, repo.name, { bold: true, anchor: 'middle' })}
+${pen(penLine(W / 2 - half * 0.7, 167, W / 2 + half * 0.7, 165, 2.4), C.accent, 3.4)}</g>`;
   });
-  const H = top + rows.length * (th + gap) + 22;
-  const count = data.repos.length;
-  return part(W, H, `Things I've made: ${data.repos.map((repo) => repo.name).join(', ')}`, heading(PAD, 50, "Things I've made", `${count} public ${count === 1 ? 'repo' : 'repos'}`, W - PAD) + tags.join('\n'), {
-    css: `.tag{animation:tag ${(count * 0.35 + 1).toFixed(1)}s ease-in-out infinite}
-@keyframes tag{0%,9%,100%{transform:none}3%{transform:rotate(-1.4deg) translateY(-2px)}6%{transform:rotate(1deg)}}`
+
+  // A small notebook for each repo; the one on show lights up
+  const step = Math.min(38, (W - PAD * 2) / Math.max(1, n));
+  const scale = Math.min(1, step / 28);
+  const books = repos.map((_, k) => {
+    const at = `translate(${r1(W / 2 + (k - (n - 1) / 2) * step - 10 * scale)} 204) scale(${scale.toFixed(2)})`;
+    const cover = penBox(0, 0, 20, 24, 3, 0.9);
+    const lines = 'M5 1V23M9 8H16';
+    return `<g transform="${at}">${pen(cover, C.ramp[1], 1.7)}${pen(lines, C.ramp[1], 1.4)}
+<g class="book" style="opacity:${k ? 0 : 1};${delay(k)}"><path d="${cover}Z" fill="${C.accent}" fill-opacity=".35"/>${pen(cover, C.accent, 2)}${pen(lines, C.accent, 1.5)}</g></g>`;
+  });
+  const inEnd = pct(0.45);
+  const outStart = pct(turn - 0.4); // gone before the next name comes in
+  const outEnd = pct(turn);
+  return part(W, H, `Things I've made: ${repos.map((repo) => repo.name).join(', ')}`, heading(PAD, 50, "Things I've made", `${n} public ${n === 1 ? 'repo' : 'repos'}`, W - PAD) + names.join('\n') + books.join('\n'), {
+    css:
+      n > 1
+        ? `.turn{animation:turn ${total}s ease-in-out infinite}
+@keyframes turn{0%{opacity:0;transform:translateX(70px)}${inEnd}%,${outStart}%{opacity:1;transform:none}${outEnd}%,100%{opacity:0;transform:translateX(-70px)}}
+.book{animation:book ${total}s ease-in-out infinite}
+@keyframes book{0%{opacity:0;transform:none}${pct(0.25)}%{transform:translateY(-6px)}${inEnd}%,${outStart}%{opacity:1;transform:none}${outEnd}%,100%{opacity:0;transform:none}}`
+        : ''
   });
 }
 
