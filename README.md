@@ -14,11 +14,11 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/streak-48b53ca7.svg" alt="Contribution streak" width="100%">
+<img src="profile/cards/streak-14048cdd.svg" alt="Contribution streak" width="100%">
 </p>
 
 <p align="center">
-<img src="profile/cards/weeks-1688ec1d.svg" alt="Contributions week by week" width="100%">
+<img src="profile/cards/weeks-7b4ac41f.svg" alt="Contributions week by week" width="100%">
 </p>
 
 <p align="center">
