@@ -9,21 +9,21 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/stats-b7b3ecc1.svg" alt="GitHub so far" width="49%">
+<img src="profile/cards/stats-3b1324cc.svg" alt="GitHub so far" width="49%">
 <img src="profile/cards/languages-acba1d4c.svg" alt="What I write in" width="49%">
 </p>
 
 <p align="center">
-<img src="profile/cards/streak-e225c823.svg" alt="Contribution streak" width="100%">
+<img src="profile/cards/streak-d6087dd5.svg" alt="Contribution streak" width="100%">
 </p>
 
 <p align="center">
-<img src="profile/cards/weeks-7bc476f7.svg" alt="Contributions week by week" width="100%">
+<img src="profile/cards/weeks-e6853bd4.svg" alt="Contributions week by week" width="100%">
 </p>
 
 <p align="center">
-<img src="profile/cards/petals-3811d15c.svg" alt="Contributions by month" width="49%">
-<img src="profile/cards/weekdays-f5e0c39a.svg" alt="Contributions by weekday" width="49%">
+<img src="profile/cards/petals-ba46cfaf.svg" alt="Contributions by month" width="49%">
+<img src="profile/cards/weekdays-cc8bb29a.svg" alt="Contributions by weekday" width="49%">
 </p>
 
 <p align="center">
