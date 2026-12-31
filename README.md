@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/streak-c1b0181c.svg" alt="Contribution streak" width="100%">
+<img src="profile/cards/streak-70af85c8.svg" alt="Contribution streak" width="100%">
 </p>
 
 <p align="center">
