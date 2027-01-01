@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/streak-70af85c8.svg" alt="Contribution streak" width="100%">
+<img src="profile/cards/streak-b0fefc29.svg" alt="Contribution streak" width="100%">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-<img src="profile/cards/petals-ba46cfaf.svg" alt="Contributions by month" width="49%">
+<img src="profile/cards/petals-97d16adc.svg" alt="Contributions by month" width="49%">
 <img src="profile/cards/weekdays-cc8bb29a.svg" alt="Contributions by weekday" width="49%">
 </p>
 
